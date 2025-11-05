@@ -1,0 +1,69 @@
+import pandas as pd, random, hashlib
+from datetime import date, timedelta
+
+# Basic weekend generator
+def weekends(start, end):
+    d = start
+    while d <= end:
+        if d.weekday() in (4,5):
+            yield d
+        d += timedelta(days=1)
+
+# Categories
+categories = [
+    "Futuristic & Immersive","Tropical & Destination","Throwback & Nostalgia",
+    "Glamour & Luxury","Cultural & Global","Fantasy & Immersive",
+    "Street & Underground","Holiday / Seasonal"
+]
+
+# Short, realistic titles (50/50 sexy + fun + dress-up cues)
+title_bank = [
+    "Velvet Nights","Glow Jungle","All Black Everything","Freaky Friday",
+    "Sultry Saturday","Turn Up Friday","Neon Dreams","Red Room Friday",
+    "Heatwave Fridays","All White Affair","Mask On Night","Tiki Takeover",
+    "Y2K Reloaded","Drip District","Midnight Masquerade","Rooftop Rendezvous",
+    "Bad Decisions Night","Champagne Stories","Glow Madness","Temptation Friday",
+    "Beachwear Bash","Freedom Bash","Wicked Weekend","Cupid’s Confession",
+    "Harvest Party","Snowfall Soirée"
+]
+
+# Background and model prompt helpers
+env = [
+    "rooftop skyline at night","beach boardwalk at sunset","underground warehouse rave",
+    "marble lounge with chandeliers","tropical pool deck with palms",
+    "neon-lit alleyway","masquerade ballroom","LED dancefloor club"
+]
+poses = [
+    "candid laughing trio","dancing trio mid-motion","hero solo portrait",
+    "back-to-back duo","cheers gesture with cups (no labels)"
+]
+lighting = [
+    "cinematic key with neon rimlight","soft beauty light","high-contrast editorial edge light",
+    "moody glow with atmospheric falloff"
+]
+
+def pick(seed, seq):
+    rnd = random.Random(int(hashlib.md5(seed.encode()).hexdigest(),16))
+    return rnd.choice(seq)
+
+rows=[]
+start=date(2025,11,7); end=date(2026,12,31)
+weekends_list=list(weekends(start,end))
+for i,d in enumerate(weekends_list):
+    for n in range(10):    # 10 per day = 20 per week
+        name = pick(f"{d}|{n}", title_bank)
+        bg = f"1080x1080 photorealistic {pick(f'{d}|env{n}',env)} styled for '{name}', cinematic lighting, haze, without any written words or typography"
+        mp = f"1080x1080 {pick(f'{d}|who{n}','mixed gender trio (2 female,1 male)')} in trendy outfits for '{name}', {pick(f'{d}|pose{n}',poses)}, {pick(f'{d}|light{n}',lighting)}, on white background"
+        cat = pick(f"{d}|cat{n}", categories)
+        rows.append({
+            "date": d.isoformat(),
+            "weekday": d.strftime('%A'),
+            "category": cat,
+            "event_name": name,
+            "background_prompt": bg,
+            "models_prompt": mp
+        })
+
+df=pd.DataFrame(rows)
+df.to_csv("club_flyer_prompts_v6_2025_2026.csv",index=False)
+print("CSV saved: club_flyer_prompts_v6_2025_2026.csv")
